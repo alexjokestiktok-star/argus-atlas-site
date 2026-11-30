@@ -28,6 +28,12 @@ jobs:
             test -s "$source/$name"
             cp -- "$source/$name" "_site/$name"
           done
+          for name in atlas-hero.webp atlas-workflow.webp atlas-interface-concept.webp smartscreen-details.png smartscreen-run.png; do
+            if grep -Fq "./$name" "$source/index.html"; then
+              test -s "$source/$name"
+              cp -- "$source/$name" "_site/$name"
+            fi
+          done
           touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:
