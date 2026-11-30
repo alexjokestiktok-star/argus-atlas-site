@@ -9,18 +9,20 @@
   const index = () => ["en","ru","cs"].indexOf(language);
   const choose = (en,ru,cs) => [en,ru,cs][index()] ?? en;
   const rows = [
-    [".main-nav a:nth-child(1)", "How It Works", "Как это работает", "Jak to funguje"],
-    [".main-nav a:nth-child(2)", "Trust Boundary", "Границы доверия", "Hranice důvěry"],
+    [".main-nav a[href='#how-atlas-works']", "How It Works", "Как это работает", "Jak to funguje"],
+    [".main-nav a[href='./trust-boundary.html']", "Trust Boundary", "Границы доверия", "Hranice důvěry"],
     ["#product-quickstart h2", "Quickstart", "Быстрый старт", "Rychlý start"],
-    [".main-nav a:nth-child(3), #product-pricing h2", "Pricing", "Тарифы", "Ceník"],
+    [".main-nav a[href='#product-pricing'], #product-pricing h2", "Pricing", "Тарифы", "Ceník"],
+    [".nav-docs, .atlas-docs nav a[aria-current='page'], footer a[data-doc-link]", "Documentation", "Документация", "Dokumentace"],
+    [".atlas-docs .main-nav a[href='./docs.html#faq']", "Support", "Поддержка", "Podpora"],
+    ["#account-title", "Sign in to Atlas", "Вход в Atlas", "Přihlášení do Atlasu"],
     [".nav-cta", "Get Started", "Начать", "Začít"],
     [".hero-copy > .eyebrow > span:last-child", "LOCAL MCP SECURITY GATEWAY · FAIL-CLOSED", "ЛОКАЛЬНЫЙ ШЛЮЗ MCP · ЗАПРЕТ ПРИ СБОЕ", "MÍSTNÍ BRÁNA MCP · BLOKACE PŘI SELHÁNÍ"],
-    [".hero h1", "The Ultimate Safety Boundary for Your AI Agents", "Дайте ИИ-агентам писать код. Остановите опасные ошибки.", "Nechte agenty AI programovat. Zabraňte nebezpečným chybám."],
+    [".hero h1", "Let your agent do the work. Let Atlas check the request.", "Доверьте работу агенту, а проверку запроса — Atlas.", "Nechte agenta pracovat. Požadavek zkontroluje Atlas."],
     [".hero-lede", "Review requests routed through the local MCP gateway. Allow routine actions, flag risks and block protected operations.", "Проверяйте запросы через локальный шлюз MCP. Разрешайте обычные действия, замечайте риски и блокируйте доступ к защищённым ресурсам.", "Kontrolujte požadavky směrované přes místní bránu MCP. Povolte běžné akce, odhalte rizika a blokujte přístup k chráněným prostředkům."],
-    ['.hero-actions a[href="/downloads/Atlas_Client_Setup.exe"]', "↓ Download for Windows", "↓ Скачать для Windows", "↓ Stáhnout pro Windows"],
+    ['.hero-actions a[href="#windows-install"]', "Windows", "Windows", "Windows"],
     ["#product-pricing article a", "Create a free account ↗", "Создать бесплатный аккаунт ↗", "Založit bezplatný účet ↗"],
     [".hero-actions .button-quiet", "Read the Docs", "Документация", "Dokumentace"],
-    [".installation-link", "Unsigned Early Access build · SHA-256 and SmartScreen ↓", "Ранняя сборка без подписи · SHA-256 и SmartScreen ↓", "Nepodepsaná předběžná sestava · SHA-256 a SmartScreen ↓"],
     ["#atlas-demo-title","A blocked request in five seconds","Заблокированный запрос за пять секунд","Zablokovaný požadavek za pět sekund"],
     ["#atlas-demo-disclaimer","Illustration signed with a demonstration key.","Симуляция подписана демонстрационным ключом.","Ukázka je podepsána demonstračním klíčem."],
     ["#setup-info-step","1. Select “More info”","1. Нажмите «Подробнее»","1. Zvolte „Další informace“"],
@@ -61,10 +63,10 @@
     ["#support-message","Message","Сообщение","Zpráva"],
     ["#support-attachments","Screenshots (PNG, JPEG, WebP; 2 × 3 MiB)","Скриншоты (PNG, JPEG, WebP; 2 × 3 МиБ)","Snímky obrazovky (PNG, JPEG, WebP; 2 × 3 MiB)"],
     ["#support-send","Send","Отправить","Odeslat"],
-    ["footer a[href='/terms'],#termsRow a[href='/terms']","Terms","Условия","Podmínky"],
-    ["footer a[href='/privacy'],#termsRow a[href='/privacy']","Privacy","Конфиденциальность","Ochrana soukromí"],
-    ["footer a[href='/trust-boundary']","Trust Boundary","Границы доверия","Hranice důvěry"],
-    ["footer a[href='/support']","Support","Поддержка","Podpora"],
+    ["footer a[href='./terms.html'],#termsRow a[href='./terms.html']","Terms","Условия","Podmínky"],
+    ["footer a[href='./privacy.html'],#termsRow a[href='./privacy.html']","Privacy","Конфиденциальность","Ochrana soukromí"],
+    ["footer a[href='./trust-boundary.html']","Trust Boundary","Границы доверия","Hranice důvěry"],
+    ["footer a[href='./docs.html#faq']","Support","Поддержка","Podpora"],
     ["#cookieSettings,#cookieChoice > strong","Cookie preferences","Настройки cookie","Nastavení souborů cookie"],
     ["#cookieChoice > p","Session cookies enable sign-in. Your choice is saved on this device.","Сеансовые cookie нужны для входа. Выбор сохраняется на этом устройстве.","Soubory cookie relace umožňují přihlášení. Volba se uloží v tomto zařízení."],
     ["#cookieChoice button[value=all]","Accept all","Принять все","Přijmout vše"],
@@ -115,9 +117,47 @@
     });
     document.querySelectorAll("[data-lang-content]").forEach(el => { el.hidden = el.dataset.langContent !== language; });
     document.querySelectorAll("button[data-lang]").forEach(el => { el.setAttribute("aria-pressed", String(el.dataset.lang === language)); });
+    document.querySelectorAll("a[data-doc-link]").forEach(link => {
+      const url = new URL(link.href);
+      url.searchParams.set("lang", language);
+      link.href = url.pathname + url.search + url.hash;
+    });
     const title = document.querySelector("[data-lang-content]:not([hidden]) h1");
     if (title) document.title = title.textContent + " · Atlas";
     else if (location.pathname === "/") document.title = "Atlas · " + choose("AI agent security","Безопасность ИИ-агентов","Zabezpečení agentů AI");
+  }
+
+  const docsSearch = document.querySelector("#docs-search");
+  if (docsSearch) {
+    const articles = [...document.querySelectorAll(".docs-content > .docs-article")];
+    const fold = value => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+    const filterDocs = () => {
+      const words = fold(docsSearch.value).split(/\s+/).filter(Boolean);
+      let matches = 0;
+      for (const item of articles) {
+        const article = item.querySelector(`[data-lang-content="${language}"]`);
+        const text = fold(`${article?.textContent ?? ""} ${item.id.replace(/-/g, "_")}`);
+        item.hidden = !words.every(word => text.includes(word));
+        if (!item.hidden) matches++;
+      }
+      document.querySelector("#docs-empty").hidden = !words.length || matches > 0;
+    };
+    docsSearch.addEventListener("input", filterDocs);
+    window.addEventListener("argus-language-change", filterDocs);
+    document.querySelector(".docs-index").addEventListener("click", event => {
+      if (event.target.closest("a[href^='#']")) {
+        docsSearch.value = "";
+        filterDocs();
+      }
+    });
+    window.addEventListener("hashchange", () => {
+      const target = document.getElementById(location.hash.slice(1));
+      if (target?.hidden) {
+        docsSearch.value = "";
+        filterDocs();
+        target.scrollIntoView();
+      }
+    });
   }
 
   window.argusLanguage = {choose, get current() { return language; }};
