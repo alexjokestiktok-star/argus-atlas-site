@@ -1,0 +1,47 @@
+name: Publish Atlas website
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'ARGUS Atlas - GitHub Pages/**'
+      - '.github/workflows/static.yml'
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify site and stage approved files
+        run: |
+          set -eu
+          source='ARGUS Atlas - GitHub Pages'
+          mkdir _site
+          for name in index.html docs.html privacy.html terms.html trust-boundary.html public.css pages.css site-i18n.js public-logo.svg atlas-arc.webp atlas-emblem.webp; do
+            test -s "$source/$name"
+            cp -- "$source/$name" "_site/$name"
+          done
+          touch _site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+  deploy:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
