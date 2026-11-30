@@ -1,0 +1,14 @@
+.github-pages .nav-links:not([hidden]) { display: flex; flex-wrap: wrap; gap: 1.2rem; }
+.github-pages [data-lang-content][hidden] { display: none !important; }
+.github-pages .hero { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, .65fr); align-items: center; gap: clamp(1.25rem, 6vw, 5rem); background: linear-gradient(90deg,#06141ecc,#06141e30), url("./atlas-arc.webp") center / cover; border-radius: 1.2rem; padding: clamp(1.25rem, 5vw, 4.5rem); margin-top: 1.5rem; }
+.github-pages .hero h1 { font-size: clamp(2rem, 5vw, 4.5rem); }
+.github-pages .atlas-hero-visual { margin: 0; min-width: 0; }
+.github-pages .atlas-hero-visual img { display: block; width: 100%; height: auto; max-height: 31rem; object-fit: contain; border-radius: 1rem; }
+.github-pages .platform-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.github-pages .platform-grid article { padding: 1.25rem; border: 1px solid #236376; border-radius: 1rem; background: #0b2533; }
+@media (max-width: 760px) {
+  .github-pages .hero, .github-pages .platform-grid { grid-template-columns: minmax(0, 1fr); }
+  .github-pages .atlas-hero-visual img { max-height: 19rem; }
+  .github-pages .site-header { height: auto; flex-wrap: wrap; padding-block: .75rem; }
+  .github-pages .main-nav { display: block; order: 2; width: 100%; }
+}
