@@ -20,7 +20,6 @@
     [".hero-copy > .eyebrow > span:last-child", "LOCAL MCP SECURITY GATEWAY · FAIL-CLOSED", "ЛОКАЛЬНЫЙ ШЛЮЗ MCP · ЗАПРЕТ ПРИ СБОЕ", "MÍSTNÍ BRÁNA MCP · BLOKACE PŘI SELHÁNÍ"],
     [".hero h1", "Let your agent do the work. Let Atlas check the request.", "Доверьте работу агенту, а проверку запроса — Atlas.", "Nechte agenta pracovat. Požadavek zkontroluje Atlas."],
     [".hero-lede", "Review requests routed through the local MCP gateway. Allow routine actions, flag risks and block protected operations.", "Проверяйте запросы через локальный шлюз MCP. Разрешайте обычные действия, замечайте риски и блокируйте доступ к защищённым ресурсам.", "Kontrolujte požadavky směrované přes místní bránu MCP. Povolte běžné akce, odhalte rizika a blokujte přístup k chráněným prostředkům."],
-    ['.hero-actions a[href="#windows-install"]', "Windows", "Windows", "Windows"],
     ["#product-pricing article a", "Create a free account ↗", "Создать бесплатный аккаунт ↗", "Založit bezplatný účet ↗"],
     [".hero-actions .button-quiet", "Read the Docs", "Документация", "Dokumentace"],
     ["#atlas-demo-title","A blocked request in five seconds","Заблокированный запрос за пять секунд","Zablokovaný požadavek za pět sekund"],
