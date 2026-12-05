@@ -99,7 +99,6 @@ function initVideo(cfg) {
   placeholderLabel.textContent=document.body.dataset.watchText;
   const overlay=document.createElement('button');overlay.type='button';overlay.className='poster-play';overlay.textContent=document.body.dataset.watchText;
   overlay.addEventListener('click',()=>setFrame(inline,0));placeholderLabel.replaceWith(overlay);
-  $('[data-teaser-label]').textContent=document.body.dataset.watchText;
   $('[data-close]').addEventListener('click',()=>dialog.close());
   dialog.addEventListener('click',e=>{if(e.target===dialog) dialog.close();});
   dialog.addEventListener('close',()=>{modal.replaceChildren();if(playback?.target===modal) playback=null;opener?.focus();});
@@ -125,7 +124,7 @@ function initVideo(cfg) {
     li.append(b);$('ol',chapters).append(li);chapters.hidden=false;
   });
   const clip=localMedia(cfg.videoClip,/^[a-z0-9][a-z0-9_-]*\.(mp4|webm)$/i);
-  if(!clip) return;
+  if(!clip || !$('.teaser video')) return;
   const video=$('.teaser video'), photo=$('.teaser img'), toggle=$('[data-clip-toggle]');
   const poster=localMedia(cfg.videoPoster,/^[a-z0-9][a-z0-9_-]*\.webp$/i);
   const pauseLabels={ru:['Пауза фрагмента','Воспроизвести фрагмент'],en:['Pause preview','Play preview'],cs:['Pozastavit ukázku','Přehrát ukázku']};
