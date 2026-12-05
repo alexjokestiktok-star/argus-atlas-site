@@ -24,6 +24,13 @@ jobs:
           set -eu
           source='ARGUS Atlas - GitHub Pages'
           mkdir _site
+          if grep -Fq './atlas-demo.mp4' "$source/index.html"; then
+            for name in atlas-demo.mp4 atlas-demo-cover.webp; do
+              test -s "$source/$name"
+              cp -- "$source/$name" "_site/$name"
+            done
+            test "$(wc -c < "$source/atlas-demo.mp4")" -le 24000000
+          fi
           for name in index.html docs.html privacy.html terms.html trust-boundary.html public.css pages.css site-i18n.js public-logo.svg atlas-arc.webp atlas-emblem.webp; do
             test -s "$source/$name"
             cp -- "$source/$name" "_site/$name"
