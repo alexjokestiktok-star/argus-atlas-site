@@ -39,7 +39,7 @@ fetch('./site.config.json', {credentials:'same-origin'}).then(r => {
   return r.json();
 }).then(init).catch(() => { /* Preserve safe, disabled static defaults. */ });
 function init(cfg) {
-  $$('[data-url]').forEach(a=>{const url=https(cfg[a.dataset.url]); if(url) setLink(a,url);else if(a.hidden) a.remove();});
+  $$('[data-url]').forEach(a=>{const url=https(cfg[a.dataset.url]); if(url){setLink(a,url);if(a.hasAttribute('data-hide-until-video'))a.hidden=true;}else if(a.hidden) a.remove();});
   if(typeof cfg.legalName==='string' && cfg.legalName.trim()) $$('[data-legal]').forEach(n=>n.textContent=' · '+cfg.legalName.trim());
   if(page==='privacy'){
     if(typeof cfg.privacyContact==='string' && /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(cfg.privacyContact)){
@@ -58,8 +58,6 @@ function init(cfg) {
   const tg=https(cfg.telegramUrl);
   const allowTg=tg && new URL(tg).hostname==='t.me';
   if(!allowTg) $$('[data-url=telegramUrl]').forEach(a=>{a.removeAttribute('href');a.hidden=true;});
-  if(allowTg) $('[data-contact-note]').hidden=false;
-  if(typeof cfg.betaPrice?.[lang]==='string' && cfg.betaPrice[lang].trim()) $('[data-beta-price]').textContent=cfg.betaPrice[lang];
   initVideo(cfg);
 }
 function initVideo(cfg) {
@@ -68,7 +66,9 @@ function initVideo(cfg) {
   const inlinePlay=$('[data-inline-play]');
   const playButtons=$$('[data-watch], [data-video-anchor]');
   $('.player-controls').hidden=false;
-  $$('[data-video-note]').forEach(n=>n.hidden=true);
+  const topVideo=$('[data-hide-until-video]');
+  if(topVideo?.hasAttribute('href'))topVideo.hidden=false;
+  const captionNote=$('[data-demo-caption]'); if(captionNote)captionNote.textContent=document.body.dataset.videoCaption;
   let opener, playback=null;
   const tags=Array.isArray(cfg.subtitleLangs)?['ru','en','cs'].filter(a=>cfg.subtitleLangs.includes(a)|| (a==='cs'&&cfg.subtitleLangs.includes('cz'))):[];
   let caption=tags.includes(lang)?lang:tags[0];
@@ -94,11 +94,8 @@ function initVideo(cfg) {
   $$('[data-watch-label]').forEach(n=>n.textContent=document.body.dataset.watchText);
   $('[data-player-state]').textContent=document.body.dataset.watchText;
   inlinePlay.disabled=false;inlinePlay.addEventListener('click',()=>setFrame(inline,0));
-  const placeholder=$('.placeholder',inline);
-  const placeholderLabel=$('strong',placeholder);
-  placeholderLabel.textContent=document.body.dataset.watchText;
-  const overlay=document.createElement('button');overlay.type='button';overlay.className='poster-play';overlay.textContent=document.body.dataset.watchText;
-  overlay.addEventListener('click',()=>setFrame(inline,0));placeholderLabel.replaceWith(overlay);
+  const posterPlay=$('.poster-toggle',inline);
+  if(posterPlay){posterPlay.disabled=false;posterPlay.setAttribute('aria-label',document.body.dataset.watchText);posterPlay.addEventListener('click',()=>setFrame(inline,0));}
   $('[data-close]').addEventListener('click',()=>dialog.close());
   dialog.addEventListener('click',e=>{if(e.target===dialog) dialog.close();});
   dialog.addEventListener('close',()=>{modal.replaceChildren();if(playback?.target===modal) playback=null;opener?.focus();});
@@ -143,39 +140,8 @@ function initVideo(cfg) {
   mode.addEventListener('change',sync);sync();
 }
 function initLanding(){
- const box=$('[data-scenario]'), list=$('.scenario-stages'), all=$$('[data-stage]'), timeline=$('[data-timeline]');
- const stepButtons=$$('[data-step]'), pause=$('[data-pause]');
- let step=0, timer=0, manuallyPaused=false, hover=false, visible=false;
- const update=()=>{
-   clearTimeout(timer);
-   list.classList.toggle('is-playing',!mode.matches);
-   timeline.hidden=mode.matches;
-   all.forEach((s,i)=>s.hidden=!mode.matches&&step!==i);
-   stepButtons.forEach((b,i)=>b.setAttribute('aria-pressed',String(step===i)));
-   pause.textContent=manuallyPaused?pause.dataset.resumeLabel:pause.dataset.pauseLabel;
-   pause.setAttribute('aria-pressed',String(manuallyPaused));
-   if(!mode.matches&&visible&&!document.hidden&&!hover&&!manuallyPaused&&!box.contains(document.activeElement)&&step<all.length-1)
-     timer=setTimeout(()=>{step++;update();},3000);
- };
- box.addEventListener('mouseenter',()=>{hover=true;update();});box.addEventListener('mouseleave',()=>{hover=false;update();});
- box.addEventListener('focusin',update);box.addEventListener('focusout',()=>requestAnimationFrame(update));
- stepButtons.forEach(b=>b.addEventListener('click',()=>{step=Number(b.dataset.step);manuallyPaused=true;update();}));
- $('[data-replay]').addEventListener('click',()=>{step=0;manuallyPaused=false;update();});
- pause.addEventListener('click',()=>{if(step===all.length-1)step=0;manuallyPaused=!manuallyPaused;update();});
- mode.addEventListener('change',update);
- document.addEventListener('visibilitychange',update);
- new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;update();},{threshold:.2}).observe(box);
- update();
- const dock=$('[data-dock]');
- const hero=$('.hero'), beta=$('#beta');
- const dockState=()=>{
-   const y=hero.getBoundingClientRect().bottom;
-   const b=beta.getBoundingClientRect();
-   const footer=$('footer').getBoundingClientRect().top;
-   dock.hidden=!(y<0 && (b.top>innerHeight || b.bottom<0) && footer>innerHeight);
- };
  let raf=0;
- const onScroll=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;dockState();setSection();});};
+ const onScroll=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;setSection();});};
  function setSection(){
    const sections=$$('main section[id], #beta');
    activeSection=sections.filter(s=>s.getBoundingClientRect().top<=innerHeight*.28).at(-1)?.id||'';
