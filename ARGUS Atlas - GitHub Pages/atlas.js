@@ -39,7 +39,7 @@ fetch('./site.config.json', {credentials:'same-origin'}).then(r => {
   return r.json();
 }).then(init).catch(() => { /* Preserve safe, disabled static defaults. */ });
 function init(cfg) {
-  $$('[data-url]').forEach(a=>setLink(a,https(cfg[a.dataset.url])));
+  $$('[data-url]').forEach(a=>{const url=https(cfg[a.dataset.url]); if(url) setLink(a,url);else if(a.hidden) a.remove();});
   if(typeof cfg.legalName==='string' && cfg.legalName.trim()) $$('[data-legal]').forEach(n=>n.textContent=' · '+cfg.legalName.trim());
   if(page==='privacy'){
     if(typeof cfg.privacyContact==='string' && /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(cfg.privacyContact)){
