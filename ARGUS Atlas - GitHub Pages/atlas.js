@@ -68,7 +68,7 @@ function initVideo(cfg) {
   $('.player-controls').hidden=false;
   const topVideo=$('[data-hide-until-video]');
   if(topVideo?.hasAttribute('href'))topVideo.hidden=false;
-  $('[data-demo-caption]').textContent=document.body.dataset.videoCaption;
+  const captionNote=$('[data-demo-caption]'); if(captionNote)captionNote.textContent=document.body.dataset.videoCaption;
   let opener, playback=null;
   const tags=Array.isArray(cfg.subtitleLangs)?['ru','en','cs'].filter(a=>cfg.subtitleLangs.includes(a)|| (a==='cs'&&cfg.subtitleLangs.includes('cz'))):[];
   let caption=tags.includes(lang)?lang:tags[0];
@@ -140,29 +140,6 @@ function initVideo(cfg) {
   mode.addEventListener('change',sync);sync();
 }
 function initLanding(){
- const box=$('[data-scenario]'), list=$('.scenario-stages'), all=$$('[data-stage]'), timeline=$('[data-timeline]');
- const stepButtons=$$('[data-step]'), pause=$('[data-pause]');
- let step=0, timer=0, manuallyPaused=false, hover=false, visible=false;
- const update=()=>{
-   clearTimeout(timer);
-   list.classList.toggle('is-playing',!mode.matches);
-   timeline.hidden=mode.matches;
-   all.forEach((s,i)=>s.hidden=!mode.matches&&step!==i);
-   stepButtons.forEach((b,i)=>b.setAttribute('aria-pressed',String(step===i)));
-   pause.textContent=manuallyPaused?pause.dataset.resumeLabel:pause.dataset.pauseLabel;
-   pause.setAttribute('aria-pressed',String(manuallyPaused));
-   if(!mode.matches&&visible&&!document.hidden&&!hover&&!manuallyPaused&&!box.contains(document.activeElement)&&step<all.length-1)
-     timer=setTimeout(()=>{step++;update();},3000);
- };
- box.addEventListener('mouseenter',()=>{hover=true;update();});box.addEventListener('mouseleave',()=>{hover=false;update();});
- box.addEventListener('focusin',update);box.addEventListener('focusout',()=>requestAnimationFrame(update));
- stepButtons.forEach(b=>b.addEventListener('click',()=>{step=Number(b.dataset.step);manuallyPaused=true;update();}));
- $('[data-replay]').addEventListener('click',()=>{step=0;manuallyPaused=false;update();});
- pause.addEventListener('click',()=>{if(step===all.length-1)step=0;manuallyPaused=!manuallyPaused;update();});
- mode.addEventListener('change',update);
- document.addEventListener('visibilitychange',update);
- new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;update();},{threshold:.2}).observe(box);
- update();
  let raf=0;
  const onScroll=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;setSection();});};
  function setSection(){
