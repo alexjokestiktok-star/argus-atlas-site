@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://alexjokestiktok-star.github.io/argus-atlas-site/sitemap.xml
