@@ -34,6 +34,25 @@ jobs:
               cp -- "$source/$name" "_site/$name"
             fi
           done
+          if test -f "$source/atlas.css"; then
+            for name in en.html cz.html privacy-en.html privacy-cz.html atlas.css atlas.js site.config.json atlas-inter.woff2 atlas-inter-OFL.txt atlas-favicon.svg atlas-poster.webp atlas-og.png robots.txt sitemap.xml; do
+              test -s "$source/$name"
+              cp -- "$source/$name" "_site/$name"
+            done
+            clip="$(jq -r '.videoClip // ""' "$source/site.config.json")"
+            if test -n "$clip"; then
+              printf '%s\n' "$clip" | grep -Eq '^[A-Za-z0-9][A-Za-z0-9_-]*\.(mp4|webm)$'
+              test -s "$source/$clip"
+              test "$(wc -c < "$source/$clip")" -le 2000000
+              cp -- "$source/$clip" "_site/$clip"
+            fi
+            poster="$(jq -r '.videoPoster // ""' "$source/site.config.json")"
+            if test -n "$poster"; then
+              printf '%s\n' "$poster" | grep -Eq '^[A-Za-z0-9][A-Za-z0-9_-]*\.webp$'
+              test -s "$source/$poster"
+              cp -- "$source/$poster" "_site/$poster"
+            fi
+          fi
           touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:
