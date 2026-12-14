@@ -5,6 +5,8 @@
   "subtitleLangs": [],
   "chapters": [],
   "formEndpoint": "",
+  "officialReleaseApproved": false,
+  "releaseAcceptancePassed": false,
   "windowsReleased": false,
   "linuxReleased": false,
   "windowsUrl": "",

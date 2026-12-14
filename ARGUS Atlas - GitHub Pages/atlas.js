@@ -39,6 +39,7 @@ fetch('./site.config.json', {credentials:'same-origin'}).then(r => {
   return r.json();
 }).then(init).catch(() => { /* Preserve safe, disabled static defaults. */ });
 function init(cfg) {
+  document.dispatchEvent(new CustomEvent("atlas-public-config", {detail: {live: cfg.officialReleaseApproved === true && cfg.releaseAcceptancePassed === true}}));
   $$('[data-url]').forEach(a=>{const url=https(cfg[a.dataset.url]); if(url){setLink(a,url);if(a.hasAttribute('data-hide-until-video'))a.hidden=true;}else if(a.hidden) a.remove();});
   if(typeof cfg.legalName==='string' && cfg.legalName.trim()) $$('[data-legal]').forEach(n=>n.textContent=' · '+cfg.legalName.trim());
   if(page==='privacy'){
@@ -193,3 +194,130 @@ function initDocs(){
  topics.addEventListener('click',e=>{if(e.target.closest('a')){input.value='';search();if(matchMedia('(max-width:767px)').matches)topics.open=false;}});
  addEventListener('hashchange',byHash);byHash();
 }
+
+// Official release UI. The date never sets download/access flags.
+const ATLAS_RELEASE_ISO = '2026-12-25T00:00:00+01:00';
+const ATLAS_RELEASE_MS = Date.parse(ATLAS_RELEASE_ISO);
+function atlasReleaseSnapshot(now, confirmed = false) {
+  const ms = Math.max(0, ATLAS_RELEASE_MS - now);
+  const seconds = Math.ceil(ms / 1000);
+  return {
+    state: ms > 0 ? 'PRE_RELEASE' : confirmed ? 'RELEASE_LIVE' : 'RELEASE_PENDING',
+    parts: [Math.floor(seconds / 86400), Math.floor(seconds / 3600) % 24, Math.floor(seconds / 60) % 60, seconds % 60],
+  };
+}
+(function prepareReleaseClock() {
+  const box = document.querySelector('[data-release-clock]');
+  if (!box) return;
+  const face = box.querySelector('[data-clock-face]');
+  const pending = box.querySelector('[data-clock-pending]');
+  const live = box.querySelector('[data-clock-live]');
+  const local = box.querySelector('[data-clock-local]');
+  const values = [...box.querySelectorAll('[data-tick]')];
+  let base = null, confirmed = false, inFlight = false, lastAttempt = -Infinity;
+  let previousMono = performance.now(), previousWall = Date.now();
+  function render() {
+    const mono = performance.now(), wall = Date.now();
+    // Some platforms stop their monotonic clock during system sleep.
+    if (Math.abs((wall - previousWall) - (mono - previousMono)) > 2500) {
+      base = null;
+      if (!document.hidden) void sync(true);
+    }
+    previousMono = mono;
+    previousWall = wall;
+    const now = base ? base.at + mono - base.mono : wall;
+    const {state,parts} = atlasReleaseSnapshot(now, confirmed);
+    box.dataset.state = state;
+    face.hidden = state !== 'PRE_RELEASE';
+    pending.hidden = state !== 'RELEASE_PENDING';
+    live.hidden = state !== 'RELEASE_LIVE';
+    local.hidden = Boolean(base);
+    // Keep changing digits out of live regions; the absolute date is always readable.
+    parts.forEach((value,i) => {
+      const next = String(value).padStart(2,'0');
+      if (values[i].textContent !== next) values[i].textContent = next;
+    });
+  }
+  async function sync(force = false) {
+    const mono = performance.now();
+    const wall = Date.now();
+    if (inFlight || (!force && mono - lastAttempt < 45_000)) return;
+    inFlight = true;
+    lastAttempt = mono;
+    const control = new AbortController();
+    const timeout = setTimeout(() => control.abort(), 3500);
+    try {
+      const url = new URL('./site.config.json',location.href);
+      url.searchParams.set('atlas-clock', String(wall));
+      const response = await fetch(url,{
+        method:'HEAD', cache:'no-store', credentials:'omit', redirect:'error', signal:control.signal,
+      });
+      const end = performance.now(), rtt = end - mono;
+      const date = Date.parse(response.headers.get('Date') || '');
+      const age = Number(response.headers.get('Age') || '0');
+      const cacheState = (response.headers.get('X-Cache') || '').toUpperCase();
+      // Same-origin HTTPS; reject cached/stale samples and unusually slow responses.
+      if (location.protocol !== 'https:' || !response.ok || age !== 0 || /HIT|STALE/.test(cacheState) ||
+          rtt > 2000 || rtt < 0 || Math.abs(Date.now()-wall-rtt) > 2500 ||
+          !Number.isFinite(date) || date < Date.UTC(2026,0,1)) return;
+      base = {at: date + rtt/2, mono:end};
+    } catch { /* Device time is the visible fallback. */ }
+    finally {clearTimeout(timeout); inFlight = false; render();}
+  }
+  document.addEventListener('atlas-public-config', event => {confirmed = event.detail.live === true; render();});
+  document.addEventListener('visibilitychange', () => {if (!document.hidden) {render(); void sync();}});
+  window.addEventListener('pageshow', event => {if(event.persisted){render(); void sync();}});
+  render();
+  void sync();
+  setInterval(render, 250);
+  setInterval(() => {if (!document.hidden) void sync();}, 12*60*1000);
+})();
+(function prepareEarlyAccess() {
+  const form=document.querySelector('#ea-form');
+  if(!form) return;
+  const receipt=document.querySelector('[data-ea-receipt]');
+  const status=form.querySelector('[data-ea-status]');
+  const button=form.querySelector('button[type="submit"]');
+  const address=form.elements.namedItem('EMAIL');
+  const name=form.elements.namedItem('EA_APP_ALIAS');
+  const endpoint=new URL(form.action);
+  if(endpoint.protocol!=='https:' || endpoint.hostname!=='2a6cb699.sibforms.com' ||
+     endpoint.username || endpoint.password || endpoint.port || endpoint.search || endpoint.hash ||
+     !/^\/serve\/[A-Za-z0-9_=-]+\/?$/.test(endpoint.pathname)) return;
+  endpoint.searchParams.set('isAjax','1');
+  let busy=false, complete=false;
+  form.addEventListener('submit',async event=>{
+    event.preventDefault();
+    if(busy||complete) return;
+    name.value=name.value.trim();
+    address.value=address.value.trim().toLowerCase();
+    if(!form.reportValidity()) return;
+    busy=true;
+    button.disabled=true;
+    form.setAttribute('aria-busy','true');
+    status.textContent=form.dataset.send;
+    const abort=new AbortController();
+    const timer=setTimeout(()=>abort.abort(),18000);
+    try{
+      const response=await fetch(endpoint,{
+        method:'POST', body:new FormData(form), credentials:'omit', cache:'no-store',
+        redirect:'error', referrerPolicy:'no-referrer', signal:abort.signal,
+      });
+      if(!response.ok || !(response.headers.get('Content-Type')||'').includes('application/json')) throw Error('unconfirmed');
+      if((await response.json())?.success!==true) throw Error('unconfirmed');
+      complete=true;
+      form.reset();
+      form.hidden=true;
+      status.textContent='';
+      receipt.hidden=false;
+      receipt.focus();
+    }catch{status.textContent=form.dataset.fail;}
+    finally{
+      clearTimeout(timer);
+      busy=false;
+      form.removeAttribute('aria-busy');
+      button.disabled=complete;
+    }
+  });
+  button.disabled=false;
+})();
